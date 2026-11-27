@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcade Matematika: Peluang Interaktif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #6C5CE7; }
+    .font-fredoka { font-family: 'Fredoka', cursive; }
+    .neo-card { background: #FFFFFF; border: 4px solid #1E1035; box-shadow: 8px 8px 0px #1E1035; border-radius: 20px; }
+    .neo-btn { border: 3px solid #1E1035; box-shadow: 0px 5px 0px #1E1035; transition: all 0.1s ease; }
+    .neo-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0px 8px 0px #1E1035; }
+    .neo-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0px 2px 0px #1E1035; }
+  </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col items-center justify-center text-[#1E1035]">
+
+  <!-- Container Utama -->
+  <main id="app" class="w-full max-w-xl neo-card p-6 relative overflow-hidden">
+    
+    <!-- LAYAR AWAL -->
+    <div id="startScreen" class="text-center">
+      <div class="inline-block bg-[#00FF66] border-2 border-[#1E1035] px-3 py-1 rounded-full font-fredoka font-bold text-xs mb-3">
+        🎮 GAME KUIS PELUANG MATEMATIKA
+      </div>
+      <h1 class="font-fredoka text-3xl sm:text-4xl font-bold mb-4">
+        PROBY'S <span class="bg-[#FF2E93] text-white px-3 py-0.5 rounded-xl border-2 border-[#1E1035]">ARCADE</span>
+      </h1>
+      <p class="text-slate-600 font-semibold text-sm mb-6">
+        Uji kemampuan logika probabilitas kamu dalam 10 soal seru dan kumpulkan skor tertinggi!
+      </p>
+      
+      <input type="text" id="playerName" placeholder="Masukkan Nama Kamu..." 
+        class="w-full px-4 py-3 rounded-xl border-3 border-[#1E1035] font-bold text-center bg-slate-50 focus:outline-none mb-4" maxlength="15">
+      
+      <button onclick="startGame()" class="w-full bg-[#00FF66] hover:bg-emerald-400 font-fredoka font-bold text-lg py-3 rounded-xl neo-btn">
+        MULAI MAIN 🚀
+      </button>
+    </div>
+
+    <!-- LAYAR GAMEPLAY -->
+    <div id="gameScreen" class="hidden">
+      <!-- HUD Top Bar -->
+      <div class="flex justify-between items-center mb-4 pb-2 border-b-2 border-[#1E1035] font-fredoka text-xs sm:text-sm">
+        <span id="levelBadge" class="bg-[#6C5CE7] text-white px-3 py-1 rounded-lg border border-[#1E1035] font-bold">
+          SOAL 1 / 10
+        </span>
+        <div class="flex gap-1 text-[#FF2E93]" id="livesBox">
+          ❤️ ❤️ ❤️
+        </div>
+        <div class="font-bold text-sm">
+          SKOR: <span id="scoreText" class="text-[#6C5CE7]">0</span>
+        </div>
+      </div>
+
+      <!-- Pertanyaan -->
+      <div class="bg-slate-50 border-2 border-[#1E1035] p-4 rounded-xl mb-4">
+        <h3 id="questionText" class="font-fredoka text-base sm:text-lg font-bold">
+          Pertanyaan...
+        </h3>
+      </div>
+
+      <!-- Opciones Jawaban -->
+      <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4"></div>
+
+      <!-- Pembahasan & Tombol Lanjut -->
+      <div id="explanationBox" class="hidden bg-[#FFD600]/30 border-2 border-[#1E1035] p-3 rounded-xl mb-4 text-xs font-semibold">
+        <strong class="text-[#FF2E93]">Pembahasan:</strong> <span id="expText"></span>
+      </div>
+
+      <button id="nextBtn" onclick="nextQuestion()" disabled class="w-full bg-slate-200 text-slate-400 font-fredoka font-bold py-3 rounded-xl border-2 border-slate-300 cursor-not-allowed">
+        SOAL SEANJUTNYA ➔
+      </button>
+    </div>
+
+    <!-- LAYAR HASIL AKHIR -->
+    <div id="resultScreen" class="hidden text-center">
+      <h2 class="font-fredoka text-3xl font-bold mb-2">SELESAI! 🎉</h2>
+      <p class="text-slate-600 text-sm font-semibold mb-4">Berikut adalah hasil permainan kamu:</p>
+      
+      <div class="bg-[#FFD600]/30 border-2 border-[#1E1035] p-4 rounded-xl mb-6">
+        <div class="font-fredoka text-lg font-bold text-[#1E1035]" id="resultName">Nama</div>
+        <div class="text-3xl font-fredoka font-bold text-[#6C5CE7] my-1" id="finalScore">0</div>
+        <div class="text-xs font-bold text-slate-500" id="accuracyText">Akurasi: 0%</div>
+      </div>
+
+      <button onclick="restartGame()" class="w-full bg-[#00FF66] font-fredoka font-bold py-3 rounded-xl neo-btn">
+        CUKUP MAIN LAGI 🔄
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    const questions = [
+      { q: "Tiga koin dilempar bersamaan. Peluang muncul tepat 2 Angka dan 1 Gambar adalah...", opt: ["1/8", "3/8", "1/2", "5/8"], ans: 1, exp: "Kejadian = {AAG, AGA, GAA} (3 cara) dari n(S)=8. Peluang = 3/8." },
+      { q: "Dua dadu dilempar serentak. Peluang muncul jumlah mata dadu KELIPATAN 3 adalah...", opt: ["1/3", "1/4", "5/12", "1/2"], ans: 0, exp: "Jumlah 3, 6, 9, 12 ada 12 pasang dari 36. Peluang = 12/36 = 1/3." },
+      { q: "Kantong berisi 6 Merah, 4 Biru, 2 Hijau. Peluang terambil kelereng BUKAN HIJAU adalah...", opt: ["1/6", "5/6", "3/4", "2/3"], ans: 1, exp: "Bukan hijau = 10 dari total 12 kelereng. Peluang = 10/12 = 5/6." },
+      { q: "Dari 1 set kartu bridge (52), peluang terambil kartu AS atau Kartu GAMBAR (K, Q, J) adalah...", opt: ["4/13", "7/13", "2/13", "9/26"], ans: 0, exp: "4 As + 12 Gambar = 16 kartu. Peluang = 16/52 = 4/13." },
+      { q: "6 orang duduk di meja bundar. Peluang Ketua & Sekretaris HARUS duduk berdampingan adalah...", opt: ["1/5", "2/5", "1/3", "1/2"], ans: 1, exp: "(5-1)! x 2! / (6-1)! = 48/120 = 2/5." },
+      { q: "Peluang A lulus = 0,6 dan B lulus = 0,5. Peluang KEDUANYA lulus bersamaan adalah...", opt: ["0,30", "0,11", "0,55", "0,80"], ans: 0, exp: "Saling bebas = 0,6 x 0,5 = 0,30." },
+      { q: "30 siswa: 18 suka Basket, 15 Futsal, 7 suka keduanya. Peluang siswa TIDAK SUKA KEDUANYA?", opt: ["2/15", "1/5", "7/30", "1/3"], ans: 0, exp: "Suka minimal satu = 18+15-7 = 26. Tidak suka = 4. Peluang = 4/30 = 2/15." },
+      { q: "Kotak isi 5 Merah, 3 Putih. Diambil 2 bola tanpa pengembalian. Peluang ke-1 Merah & ke-2 Putih?", opt: ["15/56", "15/64", "5/14", "3/8"], ans: 0, exp: "(5/8) x (3/7) = 15/56." },
+      { q: "Dari 8 calon (5 Pria, 3 Wanita), dipilih 3 orang. Peluang terpilih 2 PRIA dan 1 WANITA?", opt: ["15/28", "10/28", "5/14", "3/7"], ans: 0, exp: "C(5,2) x C(3,1) / C(8,3) = (10 x 3) / 56 = 30/56 = 15/28." },
+      { q: "Roda angka 1-8 diputar. Peluang jarum berhenti di nomor PRIMA atau GENAP adalah...", opt: ["7/8", "3/4", "5/8", "1/2"], ans: 0, exp: "Prima={2,3,5,7}, Genap={2,4,6,8}. Gabungan={2,3,4,5,6,7,8} (7 angka). Peluang = 7/8." }
+    ];
+
+    let currentLvl = 0, score = 0, lives = 3, pName = "";
+
+    function startGame() {
+      pName = document.getElementById('playerName').value.trim() || "Pemain";
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = questions[currentLvl];
+      document.getElementById('levelBadge').innerText = `SOAL ${currentLvl + 1} / 10`;
+      document.getElementById('questionText').innerText = q.q;
+      document.getElementById('explanationBox').classList.add('hidden');
+      
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.disabled = true;
+      nextBtn.className = "w-full bg-slate-200 text-slate-400 font-fredoka font-bold py-3 rounded-xl border-2 border-slate-300 cursor-not-allowed";
+
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+
+      q.opt.forEach((o, i) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full p-3 bg-white border-2 border-[#1E1035] rounded-xl font-fredoka font-bold text-left neo-btn flex justify-between text-sm";
+        btn.innerHTML = `<span>${String.fromCharCode(65+i)}. ${o}</span>`;
+        btn.onclick = () => answer(i);
+        grid.appendChild(btn);
+      });
+    }
+
+    function answer(idx) {
+      const q = questions[currentLvl];
+      const grid = document.getElementById('optionsGrid').children;
+      
+      for(let b of grid) b.disabled = true;
+
+      if(idx === q.ans) {
+        grid[idx].className = "w-full p-3 bg-[#00FF66] border-2 border-[#1E1035] rounded-xl font-fredoka font-bold text-left text-sm";
+        score += 100;
+        document.getElementById('scoreText').innerText = score;
+      } else {
+        grid[idx].className = "w-full p-3 bg-[#FF2E93] text-white border-2 border-[#1E1035] rounded-xl font-fredoka font-bold text-left text-sm";
+        grid[q.ans].className = "w-full p-3 bg-[#00FF66] border-2 border-[#1E1035] rounded-xl font-fredoka font-bold text-left text-sm";
+        lives--;
+        let h = ""; for(let i=0; i<lives; i++) h += "❤️ ";
+        document.getElementById('livesBox').innerText = h;
+      }
+
+      document.getElementById('expText').innerText = q.exp;
+      document.getElementById('explanationBox').classList.remove('hidden');
+
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.disabled = false;
+      nextBtn.className = "w-full bg-[#00FF66] hover:bg-emerald-400 font-fredoka font-bold py-3 rounded-xl neo-btn text-[#1E1035]";
+    }
+
+    function nextQuestion() {
+      currentLvl++;
+      if(currentLvl < questions.length && lives > 0) {
+        loadQuestion();
+      } else {
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('resultScreen').classList.remove('hidden');
+        document.getElementById('resultName').innerText = pName;
+        document.getElementById('finalScore').innerText = score;
+        document.getElementById('accuracyText').innerText = `Akurasi: ${(score/10)}%`;
+      }
+    }
+
+    function restartGame() {
+      currentLvl = 0; score = 0; lives = 3;
+      document.getElementById('scoreText').innerText = "0";
+      document.getElementById('livesBox').innerText = "❤️ ❤️ ❤️";
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
